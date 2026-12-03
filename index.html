@@ -41,6 +41,12 @@ button{cursor:pointer}:focus-visible{outline:3px solid #2bb673;outline-offset:2p
 .chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .chip.add{border-style:dashed}
 .chip .p{font-size:12px;opacity:.7;font-weight:500}
+.dd{position:relative}.pick{gap:10px}
+.menu{position:absolute;top:calc(100% + 8px);left:0;width:300px;max-width:calc(100vw - 32px);background:var(--card);border:1px solid var(--line);border-radius:14px;padding:6px;z-index:20;box-shadow:0 20px 50px rgba(0,0,0,.45);display:grid;gap:2px}
+.menu[hidden]{display:none}
+.menu button{display:grid;gap:2px;text-align:left;min-height:52px;padding:8px 12px;border:0;border-radius:10px;background:none}
+.menu button:hover,.menu button:focus-visible,.menu button[aria-selected=true]{background:var(--line);outline:none}
+.menu span{font-size:13px;color:var(--mute)}
 </style>
 <header class="top">
   <div class="brand"><i></i>Congress trade tracker</div>
@@ -189,6 +195,7 @@ textarea{min-height:140px;resize:vertical}
     <div>
       <p>Members of Congress must report stock trades within 45 days, so every trade here was made weeks before it became public. Amounts are disclosed only as ranges; the figures shown are InsiderFinance's single estimates, and "Return since" is their price change since the trade date.</p>
       <p>Nancy Pelosi's list is the 25 most recent of 217 trades on <a href="https://www.insiderfinance.io/congress-trades/politician/nancy-pelosi">InsiderFinance</a>, captured Dec 3, 2026. <a href="https://www.quiverquant.com/congresstrading/politician/Nancy%20Pelosi-P000197">Quiver Quantitative</a> showed no trade rows when checked, so no figures come from it.</p>
+      <p>Lisa McClain's trades are her 30 most recent listed on <a href="https://trendspider.com/markets/congress-trading/politician/M001136/">TrendSpider</a>, and John Fetterman's are all 8 listed on <a href="https://www.investorlens.capital/politicians/john-fetterman">InvestorLens</a>. Donald Trump, as President, files with the Office of Government Ethics and has thousands of trades, so his list is a sample of notable ones reported by Quiver Quantitative, Tracefour, GetSignal, Trendlyne, Capitol Markets and CBS News. For these three, amounts are the midpoint of each disclosed range and no return figures are shown.</p>
     </div>
     <div>
       <p>Why not real-time: this page can't contact outside websites, so it can't pull new filings by itself. It refreshes when its saved data is updated, by you pasting new trades, or by a scheduled update.</p>
@@ -204,7 +211,10 @@ const BASE=[{id:"nancy-pelosi",name:"Nancy Pelosi",party:"Democrat",state:"Calif
  url:"https://www.insiderfinance.io/congress-trades/politician/nancy-pelosi",
  extra:[["Est. net worth","$618.4M"],["Total trades","217"],["Total volume","$273.9M"],["Trades, last 12 mo","23"]],
  trades:[["2026-10-07","WBD","Warner Bros Discovery Inc","SELL",75e3,0],["2026-09-08","","REOF XXX, LLC","BUY",75e4,null],["2026-07-28","BE","Bloom Energy Corp","BUY",75e4,35.3],["2026-07-24","BE","Bloom Energy Corp","BUY",3e6,22.1],["2026-07-24","INTC","Intel Corp","BUY",75e4,-34.5],["2026-05-29","UBER","Uber Technologies Inc","BUY",75e4,-6.1],["2026-01-16","TEM","Tempus AI Inc","BUY",75e3,-10.2],["2026-01-16","AB","AllianceBernstein Holding LP","BUY",3e6,-21.6],["2026-01-16","GOOGL","Alphabet Inc","BUY",75e4,-11.6],["2026-01-16","AMZN","Amazon.com Inc","BUY",75e4,9.8],["2026-01-16","VST","Vistra Corp","BUY",175e3,-19.5],["2026-01-16","NVDA","NVIDIA Corporation","BUY",375e3,-18.5],["2025-12-30","GOOGL","Alphabet Inc","SELL",3e6,-7.1],["2025-12-30","PYPL","PayPal Holdings Inc","SELL",375e3,-0.2],["2025-12-30","GOOGL","Alphabet Inc","BUY",375e3,-7.1],["2025-12-30","AAPL","Apple Inc","SELL",175e5,28.5],["2025-12-30","NVDA","NVIDIA Corporation","BUY",175e3,-19.1],["2025-12-30","AMZN","Amazon.com Inc","BUY",175e3,12.9],["2025-12-30","DIS","The Walt Disney Co","SELL",3e6,14.4],["2025-12-30","AAPL","Apple Inc","BUY",375e3,28.5],["2025-12-24","AMZN","Amazon.com Inc","SELL",3e6,12.9],["2025-12-24","AAPL","Apple Inc","SELL",175e5,28.2],["2025-12-24","NVDA","NVIDIA Corporation","SELL",3e6,-19.6],["2025-10-22","AAPL","Apple Inc","SELL",175e3,35.8],["2025-06-20","AVGO","Broadcom Inc.","EXERCISE",3e6,36.1]]
- .map(([d,t,c,y,a,r])=>({d,t,c,y,a,r}))}];
+ .map(([d,t,c,y,a,r])=>({d,t,c,y,a,r}))},
+ {id:"donald-trump",name:"Donald Trump",party:"Republican",chamber:"President",state:"",base:true,url:"https://www.quiverquant.com/Donald-Trump-Stock-Trades/",extra:[["Trades, Q1 2026","3,642"],["Q1 value range","$220M–$750M"],["Trades in June","1,000+"],["Last trade shown","Sep 23, 2026"]],trades:[{d:"2026-09-23",t:"STZ",c:"Constellation Brands Inc",y:"SELL",a:750000,r:null},{d:"2026-09-23",t:"HD",c:"Home Depot Inc",y:"SELL",a:3000000,r:null},{d:"2026-09-09",t:"CPRT",c:"Copart Inc",y:"BUY",a:8000,r:null},{d:"2026-09-02",t:"TSLA",c:"Tesla Inc",y:"BUY",a:75000,r:null},{d:"2026-09-01",t:"ULTA",c:"Ulta Beauty Inc",y:"BUY",a:32500,r:null},{d:"2026-09-01",t:"TSLA",c:"Tesla Inc",y:"BUY",a:175000,r:null},{d:"2026-08-31",t:"QDEL",c:"QuidelOrtho Corp",y:"SELL",a:8000,r:null},{d:"2026-08-31",t:"ROAD",c:"Construction Partners Inc",y:"BUY",a:32500,r:null},{d:"2026-08-31",t:"TENB",c:"Tenable Holdings Inc",y:"BUY",a:32500,r:null},{d:"2026-08-31",t:"TRIP",c:"Tripadvisor Inc",y:"SELL",a:32500,r:null},{d:"2026-08-21",t:"META",c:"Meta Platforms Inc",y:"BUY",a:15000000,r:null},{d:"2026-08-06",t:"VGK",c:"Vanguard FTSE Europe ETF",y:"BUY",a:3000000,r:null},{d:"2026-06-18",t:"BRK.B",c:"Berkshire Hathaway Inc Class B",y:"BUY",a:3000000,r:null},{d:"2026-03-30",t:"AIR",c:"AAR Corp",y:"BUY",a:32500,r:null},{d:"2026-03-30",t:"CLSK",c:"CleanSpark Inc",y:"SELL",a:32500,r:null},{d:"2026-02-10",t:"MSFT",c:"Microsoft Corp",y:"SELL",a:15000000,r:null},{d:"2026-02-10",t:"AMZN",c:"Amazon.com Inc",y:"SELL",a:15000000,r:null},{d:"2026-02-10",t:"META",c:"Meta Platforms Inc",y:"SELL",a:15000000,r:null}]},
+ {id:"lisa-c-mcclain",name:"Lisa C. McClain",party:"Republican",chamber:"House",state:"Michigan",base:true,url:"https://www.quiverquant.com/congresstrading/politician/Lisa%20C.%20McClain-M001136",extra:[["Total trades","1,405"],["Trade volume","$12.81M"],["Last filed","Oct 12, 2026"],["District","MI-9"]],trades:[{d:"2026-09-30",t:"IBRX",c:"ImmunityBio Inc",y:"BUY",a:8000,r:null},{d:"2026-09-30",t:"MSFT",c:"Microsoft Corp",y:"BUY",a:8000,r:null},{d:"2026-09-30",t:"STX",c:"Seagate Technology Holdings",y:"SELL",a:32500,r:null},{d:"2026-09-28",t:"IBRX",c:"ImmunityBio Inc",y:"BUY",a:8000,r:null},{d:"2026-09-28",t:"CAT",c:"Caterpillar Inc",y:"BUY",a:8000,r:null},{d:"2026-09-14",t:"RIG",c:"Transocean Ltd",y:"BUY",a:32500,r:null},{d:"2026-09-14",t:"NG",c:"Novagold Resources Inc",y:"BUY",a:8000,r:null},{d:"2026-09-14",t:"CACI",c:"CACI International Inc",y:"BUY",a:32500,r:null},{d:"2026-09-14",t:"OLN",c:"Olin Corp",y:"BUY",a:32500,r:null},{d:"2026-02-06",t:"BBAI",c:"BigBear.ai Inc",y:"BUY",a:32500,r:null},{d:"2026-02-04",t:"BBAI",c:"BigBear.ai Inc",y:"BUY",a:8000,r:null},{d:"2025-10-31",t:"BL",c:"BlackLine Inc",y:"SELL",a:8000,r:null},{d:"2025-10-31",t:"SBCF",c:"Seacoast Banking Corp of Florida",y:"SELL",a:8000,r:null},{d:"2025-10-31",t:"AXP",c:"American Express Co",y:"SELL",a:8000,r:null},{d:"2025-10-31",t:"BK",c:"Bank of New York Mellon",y:"SELL",a:8000,r:null},{d:"2025-10-31",t:"SHW",c:"Sherwin-Williams Co",y:"SELL",a:8000,r:null},{d:"2025-10-31",t:"JD",c:"JD.com Inc",y:"SELL",a:8000,r:null},{d:"2025-10-31",t:"HWM",c:"Howmet Aerospace Inc",y:"SELL",a:8000,r:null},{d:"2025-10-31",t:"TSM",c:"Taiwan Semiconductor",y:"SELL",a:8000,r:null},{d:"2025-10-31",t:"SJM",c:"J.M. Smucker Co",y:"SELL",a:8000,r:null},{d:"2025-10-31",t:"GTY",c:"Getty Realty Corp",y:"SELL",a:8000,r:null},{d:"2025-10-31",t:"SONY",c:"Sony Group Corp",y:"SELL",a:8000,r:null},{d:"2025-10-31",t:"SNDK",c:"Sandisk Corp",y:"SELL",a:8000,r:null},{d:"2025-10-31",t:"BP",c:"BP plc",y:"SELL",a:8000,r:null},{d:"2025-10-31",t:"ROIV",c:"Roivant Sciences Ltd",y:"SELL",a:8000,r:null},{d:"2025-10-31",t:"ABBV",c:"AbbVie Inc",y:"SELL",a:8000,r:null},{d:"2025-10-31",t:"VALE",c:"Vale S.A.",y:"SELL",a:8000,r:null},{d:"2025-10-31",t:"L",c:"Loews Corp",y:"SELL",a:8000,r:null},{d:"2025-10-31",t:"MGY",c:"Magnolia Oil & Gas Corp",y:"SELL",a:8000,r:null},{d:"2025-10-31",t:"NTRS",c:"Northern Trust Corp",y:"SELL",a:8000,r:null}]},
+ {id:"john-fetterman",name:"John Fetterman",party:"Democrat",chamber:"Senate",state:"Pennsylvania",base:true,url:"https://www.quiverquant.com/congresstrading/politician/John%20Fetterman-F000479",extra:[["Trades disclosed","8"],["Buys / sells","7 / 1"],["Size of each","$1K–$15K"],["Last disclosed","Apr 3, 2026"]],trades:[{d:"2026-03-30",t:"MU",c:"Micron Technology Inc",y:"BUY",a:8000,r:null},{d:"2026-03-30",t:"AMZN",c:"Amazon.com Inc",y:"BUY",a:8000,r:null},{d:"2026-03-30",t:"GOOG",c:"Alphabet Inc",y:"BUY",a:8000,r:null},{d:"2026-03-30",t:"ERIE",c:"Erie Indemnity Co",y:"BUY",a:8000,r:null},{d:"2026-03-30",t:"MSFT",c:"Microsoft Corp",y:"BUY",a:8000,r:null},{d:"2026-03-27",t:"ERIE",c:"Erie Indemnity Co",y:"BUY",a:8000,r:null},{d:"2026-03-27",t:"MSFT",c:"Microsoft Corp",y:"BUY",a:8000,r:null},{d:"2026-03-27",t:"T",c:"AT&T Inc",y:"SELL",a:8000,r:null}]}];
 
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -229,9 +239,15 @@ function merged(){
 }
 function person(){return people.find(p=>p.id===cur)||people[0]}
 
+const tagOf=p=>((p.party||"")[0]||"")+(p.state?"-"+p.state:p.chamber?" · "+p.chamber:"");
 function renderChips(){
-  $("chips").innerHTML=people.map(p=>`<button class="chip" data-id="${esc(p.id)}" aria-pressed="${p.id===person().id}">${esc(p.name)}<span class="p">${esc((p.party||"")[0]||"")}${p.state?"-"+esc(p.state):""}</span></button>`).join("")+`<button class="chip add" id="addBtn">+ Add person</button>`;
+  const p=person();
+  $("chips").innerHTML=`<div class="dd"><button class="chip pick" id="pick" aria-haspopup="listbox" aria-expanded="false" aria-label="Choose politician, now ${esc(p.name)}">${esc(p.name)}<span class="p">${esc(tagOf(p))}</span><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 4l4 4 4-4" fill="none" stroke="currentColor" stroke-width="2"/></svg></button><div class="menu" id="menu" role="listbox" hidden>${people.map(x=>`<button role="option" data-id="${esc(x.id)}" aria-selected="${x.id===p.id}"><b>${esc(x.name)}</b><span>${esc([x.party,x.chamber,x.state].filter(Boolean).join(" · "))} · ${x.trades.length} trades</span></button>`).join("")}</div></div><button class="chip add" id="addBtn">+ Add person</button>`;
 }
+function menu(open){const m=$("menu"),b=$("pick");if(!m)return;m.hidden=!open;b.setAttribute("aria-expanded",open);if(open)(m.querySelector("[aria-selected=true]")||m.firstElementChild)?.focus()}
+document.addEventListener("click",e=>{if(!e.target.closest(".dd"))menu(false)});
+document.addEventListener("keydown",e=>{const m=$("menu");if(!m||m.hidden)return;if(e.key==="Escape"){menu(false);$("pick").focus()}
+  if(e.key==="ArrowDown"||e.key==="ArrowUp"){e.preventDefault();const o=[...m.children],i=o.indexOf(document.activeElement);o[(i+(e.key==="ArrowDown"?1:-1)+o.length)%o.length].focus()}});
 function renderHero(){
   const p=person(),t=p.trades;
   $("tag").textContent=[p.party,p.chamber,p.state].filter(Boolean).join(" · ");
@@ -242,7 +258,7 @@ function renderHero(){
   const buys=t.filter(x=>x.y==="BUY"),sells=t.filter(x=>x.y==="SELL");
   const st=p.extra&&p.extra.length?p.extra:[["Trades listed",String(t.length)],["Volume listed",money(t.reduce((s,x)=>s+(x.a||0),0))],["Buys",String(buys.length)],["Sells",String(sells.length)]];
   $("stats").innerHTML=st.map(([k,v])=>`<div><b>${esc(v)}</b><span>${esc(k)}</span></div>`).join("");
-  $("chartT").textContent=t.length?`Trade timeline, ${pd(t[t.length-1].d).getFullYear()}–${pd(t[0].d).getFullYear()}`:"Trade timeline";
+  {const a=t.length?pd(t[t.length-1].d).getFullYear():0,b=t.length?pd(t[0].d).getFullYear():0;$("chartT").textContent=t.length?"Trade timeline, "+(a===b?a:a+"–"+b):"Trade timeline";}
 }
 function rowsFor(){
   const p=person();
@@ -316,6 +332,7 @@ function syncSeg(){for(const b of $("seg").children)b.setAttribute("aria-pressed
 
 $("chips").addEventListener("click",e=>{
   if(e.target.closest("#addBtn")){openDlg();return}
+  if(e.target.closest("#pick")){menu($("menu").hidden);return}
   const b=e.target.closest("[data-id]");if(!b)return;cur=b.dataset.id;hl=-1;try{localStorage.setItem("ctt-cur",cur)}catch(_){}render();
 });
 $("seg").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;filt=b.dataset.f;syncSeg();renderTable()});
