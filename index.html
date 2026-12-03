@@ -97,9 +97,9 @@ body{transition:background-color .35s,color .35s}
   </div>
   <div class="chartside">
     <h2 id="chartT">Price change since trade</h2>
-    <div class="legend"><span><i class="d" style="background:var(--up)"></i>Higher than last trade</span><span><i class="d"></i>Lower</span><span style="color:#a6d98a"><i class="l" style="background:#a6d98a"></i><b style="color:var(--mute);font-weight:400">3-trade avg</b></span><span style="color:#ef6f93"><i class="l" style="background:#ef6f93"></i><b style="color:var(--mute);font-weight:400">6-trade avg</b></span><span style="color:#3d9be9"><i class="l" style="background:#3d9be9"></i><b style="color:var(--mute);font-weight:400">12-trade avg</b></span></div>
+    <div class="legend"><span><i class="d" style="background:var(--up)"></i>Stock price up since trade</span><span><i class="d"></i>Stock price down since trade</span><span style="color:#a6d98a"><i class="l" style="background:#a6d98a"></i><b style="color:var(--mute);font-weight:400">3-trade avg</b></span><span style="color:#ef6f93"><i class="l" style="background:#ef6f93"></i><b style="color:var(--mute);font-weight:400">6-trade avg</b></span><span style="color:#3d9be9"><i class="l" style="background:#3d9be9"></i><b style="color:var(--mute);font-weight:400">12-trade avg</b></span></div>
     <div class="term"><div class="fig" id="fig"><svg id="svg" role="img" aria-label="Price change since each trade"></svg><div id="tip"></div></div></div>
-    <div class="small">Each candle is one trade, oldest to newest. It ends at that stock's price change since the trade (scale on the right) and starts where the previous trade ended, so it's green when this trade did better than the one before. Tags on the right show the latest values. A white tip means the number runs past the chart; hover for it. Snapshot synced Dec 3, 2026.</div>
+    <div class="small">Each candle is one trade, oldest to newest. It's green if the company's stock price has gone up since the trade and red if it has gone down, and it ends at that price change (scale on the right), starting where the previous trade ended. Tags on the right show the latest values. A white tip means the number runs past the chart; hover for it. Snapshot synced Dec 3, 2026.</div>
   </div>
 </section>
 
@@ -318,7 +318,7 @@ function draw(){
   o+=`<line x1="${R}" x2="${R}" y1="0" y2="${H}" stroke="#233540"/>`;
   let py=null,lx=-99;pts.forEach((k,j)=>{const yr=pd(k.z.d).getFullYear();if(yr!==py){py=yr;const gx=L+step*j;o+=`<line x1="${gx}" x2="${gx}" y1="0" y2="${VB}" stroke="#233540"/>`;if(gx-lx>38){lx=gx;o+=`<text x="${gx+5}" y="${H-9}" font-size="12" fill="currentColor" opacity=".65">${W>420?yr:"’"+String(yr).slice(2)}</text>`}}});
   pts.forEach((k,j)=>{
-    const op=cl(j?pts[j-1].z.r:0),cv=cl(k.z.r),up=cv>=op,cx=X(j),top=Y(Math.max(op,cv)),bot=Y(Math.min(op,cv)),hh=Math.max(2,bot-top),wk=hh*.18+3,on=k.i===hl,col=up?"var(--up)":"var(--dn)",cut=k.z.r>hiV||k.z.r<loV;
+    const op=cl(j?pts[j-1].z.r:0),cv=cl(k.z.r),up=k.z.r>=0,cx=X(j),top=Y(Math.max(op,cv)),bot=Y(Math.min(op,cv)),hh=Math.max(2,bot-top),wk=hh*.18+3,on=k.i===hl,col=up?"var(--up)":"var(--dn)",cut=k.z.r>hiV||k.z.r<loV;
     o+=`<g class="cd" style="animation-delay:${Math.round(j*Math.min(40,900/n))}ms"><line x1="${cx}" x2="${cx}" y1="${top-wk}" y2="${bot+wk}" stroke="${col}" stroke-width="1.3"/><rect x="${cx-bw/2}" y="${top}" width="${bw}" height="${hh}" fill="${col}"${on?' stroke="#fff" stroke-width="2"':""}/>`;
     if(cut){const yv=Y(cv),u=k.z.r>0;o+=`<path d="M${cx-bw/2-1},${u?yv+6:yv-6} L${cx},${u?yv-2:yv+2} L${cx+bw/2+1},${u?yv+6:yv-6}Z" fill="#fff" opacity=".85"/>`}
     o+=`</g>`;
@@ -326,7 +326,7 @@ function draw(){
   const ma=w=>pts.map((k,j)=>{const a=pts.slice(Math.max(0,j-w+1),j+1);return [X(j),Y(cl(a.reduce((q,b)=>q+b.z.r,0)/a.length))]});
   const tags=[];
   [[12,"#3d9be9",2.6],[6,"#ef6f93",2.1],[3,"#a6d98a",1.7]].forEach(([w,c,sw])=>{const m=ma(w);o+=`<path class="ma" pathLength="1" d="${sm(m)}" fill="none" stroke="${c}" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round" filter="url(#gl)" opacity=".95"/>`;const lp=m[m.length-1];tags.push({y:lp[1],c,v:hiV-(lp[1]-T)/(B-T)*(hiV-loV)})});
-  const last=pts[pts.length-1].z.r;tags.push({y:Y(cl(last)),c:last>=(pts.length>1?pts[pts.length-2].z.r:0)?"var(--up)":"var(--dn)",v:last});
+  const last=pts[pts.length-1].z.r;tags.push({y:Y(cl(last)),c:last>=0?"var(--up)":"var(--dn)",v:last});
   tags.sort((a,b)=>a.y-b.y);for(let i=1;i<tags.length;i++)if(tags[i].y-tags[i-1].y<19)tags[i].y=tags[i-1].y+19;
   for(const g of tags){const y=Math.min(B-2,Math.max(10,g.y));o+=`<rect x="${R+3}" y="${y-9}" width="${RW-6}" height="18" rx="4" fill="${g.c}"/><text x="${R+RW/2}" y="${y+4}" text-anchor="middle" font-size="${W>420?11:10}" font-weight="700" fill="#06110f">${fmt(g.v)}</text>`}
   if(W>420){const srt=[...pts.keys()].sort((a,b)=>pts[b].z.r-pts[a].z.r),pick=[...srt.slice(0,3),...srt.slice(-3)].filter((j,ix,arr)=>arr.indexOf(j)===ix&&pts[j].z.t),pl=[];
