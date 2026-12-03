@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Congress Trade Tracker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a sharp financial-desk tracker, plain and fast to read.
+   IDEA: a filing ledger — each disclosed trade is a stamped entry on a timeline.
+   PICTURE: trade timeline — buys rise above the line, sells drop below, length = size.
+   COLOUR and TYPE: dark terminal by default (light optional), green up / red down, mint field; Space Grotesk 700 + Inter.
+   LAYOUT: mint field with the person and key numbers, white half with the timeline; ledger below. */
+:root{color-scheme:dark;--bg:light-dark(#fff,#050607);--ink:light-dark(#0b0b0b,#e8ecef);--mute:light-dark(#5d5d5d,#8b949e);--line:light-dark(#e4e4e4,#1c2228);--mint:#b8f5d0;--field:light-dark(#b8f5d0,#0b1511);--fink:light-dark(#0b0b0b,#b8f5d0);--card:light-dark(#f6f6f6,#0d1014);--up:light-dark(#0f9d4f,#22e07a);--dn:light-dark(#e0283a,#ff3b4e)}
+:root[data-mode=light]{color-scheme:light}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.num{font-family:"Space Grotesk",Inter,sans-serif;font-weight:700;line-height:1.05;text-wrap:balance;margin:0}
+.band{padding:clamp(28px,4vw,64px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.fig{position:relative;min-height:340px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere}
+button,input,select,textarea{font:inherit;font-size:16px;color:inherit}
+button{cursor:pointer}:focus-visible{outline:3px solid #2bb673;outline-offset:2px}
+.small{font-size:13px;color:var(--mute)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
+</style>
+<script>try{if(localStorage.getItem("ctt-mode")==="light")document.documentElement.dataset.mode="light"}catch(e){}</script>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<style>
+.top{display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px;padding:14px max(5vw,16px);border-bottom:1px solid var(--line)}
+.brand{font:700 18px "Space Grotesk",sans-serif;display:flex;align-items:center;gap:8px;margin-right:auto}
+.brand i{width:12px;height:12px;border-radius:50%;background:var(--up);box-shadow:0 0 0 4px color-mix(in srgb,var(--up) 25%,transparent)}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chip{min-height:44px;padding:0 16px;border-radius:22px;border:1px solid var(--line);background:var(--bg);font-weight:600;display:flex;align-items:center;gap:8px}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.chip.add{border-style:dashed}
+.chip .p{font-size:12px;opacity:.7;font-weight:500}
+</style>
+<header class="top">
+  <div class="brand"><i></i>Congress trade tracker</div>
+  <nav class="chips" id="chips" aria-label="Politicians"></nav>
+  <button class="chip" id="modeT"></button>
+</header>
+
+<style>
+.hero{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);border-bottom:1px solid var(--line)}
+.field{background:var(--field);color:var(--fink);padding:clamp(24px,4vw,56px) max(5vw,16px);display:flex;flex-direction:column;gap:20px}
+.who .tag{font-size:14px;font-weight:600;opacity:.75}
+.who h1{font-size:clamp(34px,5vw,52px);margin-top:6px}
+.last{border-top:2px solid currentColor;padding-top:14px}
+.last .num{font-size:clamp(40px,6vw,64px)}
+.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 18px}
+.stats div b{display:block;font:700 22px "Space Grotesk",sans-serif;white-space:nowrap}
+.stats div span{font-size:13px;opacity:.75}
+.chartside{padding:clamp(20px,3vw,40px) max(3vw,16px);display:flex;flex-direction:column;gap:10px}
+.chartside h2{font-size:22px}
+.legend{display:flex;gap:18px;flex-wrap:wrap;font-size:13px;color:var(--mute)}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend i{display:inline-block;width:10px;height:14px;border-radius:2px}
+.legend i.u{border:2px solid var(--up)}.legend i.d{background:var(--dn)}.legend i.l{width:18px;height:3px;box-shadow:0 0 6px currentColor}
+.term{background:#06080a;color:#c9d1d9;border:1px solid #1a2026;border-radius:14px;padding:8px;box-shadow:inset 0 0 80px rgba(0,0,0,.7)}
+.term .fig{min-height:380px}
+#tip{position:absolute;pointer-events:none;background:#e8ecef;color:#050607;padding:8px 10px;border-radius:8px;font-size:13px;line-height:1.35;opacity:0;transition:opacity .12s;max-width:220px;z-index:2}
+@media(max-width:860px){.hero{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="hero" id="hero">
+  <div class="field">
+    <div class="who"><div class="tag" id="tag"></div><h1 id="name"></h1></div>
+    <div class="last"><div class="small" style="color:inherit;opacity:.75">Most recent disclosed trade</div><div class="num" id="lastT"></div><div id="lastD"></div></div>
+    <div class="stats" id="stats"></div>
+  </div>
+  <div class="chartside">
+    <h2 id="chartT">Trade timeline</h2>
+    <div class="legend"><span><i class="u"></i>Buy</span><span><i class="d"></i>Sell</span><span style="color:#e8f06e"><i class="l" style="background:#e8f06e"></i><b style="color:var(--mute);font-weight:400">3-trade avg</b></span><span style="color:#5ad1f5"><i class="l" style="background:#5ad1f5"></i><b style="color:var(--mute);font-weight:400">6-trade avg</b></span><span style="color:#7b6cff"><i class="l" style="background:#7b6cff"></i><b style="color:var(--mute);font-weight:400">12-trade avg</b></span></div>
+    <div class="term"><div class="fig" id="fig"><svg id="svg" role="img" aria-label="Candlestick timeline of trades"></svg><div id="tip"></div></div></div>
+    <div class="small">Each candle is one trade, oldest to newest. Buys step the line up, sells step it down, and taller candles mean bigger trades (log scale). The lines average that running total. Sample snapshot synced Dec 3, 2026.</div>
+  </div>
+</section>
+
+<style>
+.ledger h2{font-size:clamp(26px,3vw,34px)}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:18px 0}
+.seg{display:flex;border:1px solid var(--line);border-radius:22px;overflow:hidden}
+.seg button{min-height:44px;padding:0 16px;border:0;background:none;font-weight:600}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.bar input{min-height:44px;border:1px solid var(--line);border-radius:22px;padding:0 16px;background:var(--bg);flex:1 1 200px;max-width:320px}
+table{width:100%;border-collapse:collapse}
+th{text-align:left;font-size:13px;color:var(--mute);font-weight:500;padding:8px 10px;border-bottom:2px solid var(--ink)}
+td{padding:12px 10px;border-bottom:1px solid var(--line);vertical-align:middle}
+td.r,th.r{text-align:right;white-space:nowrap}
+td.d{white-space:nowrap}
+.tk{font:700 16px "Space Grotesk",sans-serif}
+.co{font-size:13px;color:var(--mute)}
+.pill{display:inline-block;font-size:12px;font-weight:600;padding:3px 10px;border-radius:12px;background:var(--up);color:#04110a}
+.pill.sell{background:var(--dn);color:#fff}
+.pos{color:var(--up)}.neg{color:var(--dn)}
+.pill.other{background:none;border:1px solid var(--ink);color:var(--ink)}
+tr.hl td{background:var(--card)}
+.empty{padding:28px;text-align:center;color:var(--mute);border:1px dashed var(--line);border-radius:12px}
+.grid2{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:40px;align-items:start}
+.hold h3{font-size:20px;margin-bottom:12px}
+.hrow{display:grid;grid-template-columns:4.5em minmax(0,1fr) auto;gap:10px;align-items:center;padding:7px 0;font-size:14px}
+.hrow .tr{height:10px;background:var(--card);border-radius:5px;overflow:hidden}
+.hrow .tr i{display:block;height:100%;background:var(--up);border-radius:5px}
+.del{margin-top:22px;min-height:44px;padding:0 16px;border-radius:22px;border:1px solid var(--line);background:none}
+@media(max-width:860px){.grid2{grid-template-columns:minmax(0,1fr)}}
+</style>
+<main class="band ledger"><div class="wrap grid2">
+  <div>
+    <h2>Disclosed trades</h2>
+    <div class="bar">
+      <div class="seg" id="seg" role="group" aria-label="Filter by type">
+        <button aria-pressed="true" data-f="all">All</button><button aria-pressed="false" data-f="BUY">Buys</button><button aria-pressed="false" data-f="SELL">Sells</button>
+      </div>
+      <input id="q" type="search" placeholder="Search ticker or company" aria-label="Search trades">
+    </div>
+    <table class="stack"><thead><tr><th>Traded</th><th>Stock</th><th>Type</th><th class="r">Est. amount</th><th class="r">Return since</th></tr></thead><tbody id="rows"></tbody></table>
+    <p class="small" id="count"></p>
+  </div>
+  <aside class="hold">
+    <h3>Most traded (in this list)</h3>
+    <div id="holds"></div>
+    <p class="small" id="srcs"></p>
+    <button class="del" id="del" hidden>Remove this person</button>
+  </aside>
+</div></main>
+
+<style>
+dialog{border:0;border-radius:18px;padding:0;width:min(640px,94vw);max-height:90vh;background:var(--bg);color:var(--ink);box-shadow:0 30px 80px rgba(0,0,0,.35)}
+dialog::backdrop{background:rgba(0,0,0,.45)}
+.dh{display:flex;align-items:center;justify-content:space-between;padding:18px 22px;border-bottom:1px solid var(--line)}
+.dh h2{font-size:24px}
+.x{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:none;font-size:20px}
+.db{padding:18px 22px;display:grid;gap:14px}
+.f2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+label{display:grid;gap:4px;font-size:13px;font-weight:600}
+dialog input,dialog select,dialog textarea{min-height:44px;border:1px solid var(--line);border-radius:10px;padding:8px 12px;background:var(--bg);font-weight:400}
+textarea{min-height:140px;resize:vertical}
+.go{min-height:48px;border-radius:24px;border:0;background:var(--ink);color:var(--bg);font-weight:700;padding:0 22px}
+.go:disabled{opacity:.5}
+.msg{font-size:14px;min-height:1.4em}
+.ai{background:var(--field);color:var(--fink);border-radius:14px;padding:14px}
+@media(max-width:600px){.f2{grid-template-columns:minmax(0,1fr)}}
+</style>
+<dialog id="dlg" aria-labelledby="dlgT">
+  <div class="dh"><h2 id="dlgT">Track another politician</h2><button class="x" id="xBtn" aria-label="Close">×</button></div>
+  <div class="db">
+    <div class="seg" id="mode" role="group" aria-label="How to add">
+      <button aria-pressed="false" data-m="ai" hidden>Paste with AI</button><button aria-pressed="true" data-m="man">Enter by hand</button>
+    </div>
+    <div id="mAi" class="db" style="padding:0" hidden>
+      <p class="ai">Open the politician's page on Quiver Quantitative or InsiderFinance, select the trade table, copy it, and paste it here. Claude reads it and fills in the person and their trades. Pasting more trades for someone already tracked adds to their list.</p>
+      <label>Source link (optional)<input id="aiUrl" type="url" placeholder="https://www.quiverquant.com/congresstrading/politician/…"></label>
+      <label>Pasted page text<textarea id="aiTxt" placeholder="Paste the copied trade table here"></textarea></label>
+      <button class="go" id="aiGo">Read trades with AI</button>
+    </div>
+    <form id="mMan" class="db" style="padding:0">
+      <div class="f2">
+        <label>Name<input id="fName" required placeholder="e.g. Dan Crenshaw"></label>
+        <label>Party<select id="fParty"><option>Democrat</option><option>Republican</option><option>Independent</option></select></label>
+        <label>State<input id="fState" placeholder="e.g. Texas"></label>
+        <label>Chamber<select id="fCh"><option>House</option><option>Senate</option></select></label>
+      </div>
+      <label>Trades, one per line: date, ticker, company, buy/sell, amount<textarea id="fTr" placeholder="2026-11-20, MSFT, Microsoft Corp, buy, 50000"></textarea></label>
+      <label>Source link (optional)<input id="fUrl" type="url"></label>
+      <button class="go" type="submit">Add politician</button>
+    </form>
+    <div class="msg" id="msg" role="status"></div>
+  </div>
+</dialog>
+
+<style>
+.about{border-top:1px solid var(--line);background:var(--card)}
+.about h2{font-size:26px;margin-bottom:12px}
+.about .cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 40px;max-width:1000px}
+.about p{margin:0 0 10px;max-width:68ch}
+.about a{color:inherit}
+@media(max-width:700px){.about .cols{grid-template-columns:minmax(0,1fr)}}
+</style>
+<footer class="band about"><div class="wrap">
+  <h2>About the data</h2>
+  <div class="cols">
+    <div>
+      <p>Members of Congress must report stock trades within 45 days, so every trade here was made weeks before it became public. Amounts are disclosed only as ranges; the figures shown are InsiderFinance's single estimates, and "Return since" is their price change since the trade date.</p>
+      <p>Nancy Pelosi's list is the 25 most recent of 217 trades on <a href="https://www.insiderfinance.io/congress-trades/politician/nancy-pelosi">InsiderFinance</a>, captured Dec 3, 2026. <a href="https://www.quiverquant.com/congresstrading/politician/Nancy%20Pelosi-P000197">Quiver Quantitative</a> showed no trade rows when checked, so no figures come from it.</p>
+    </div>
+    <div>
+      <p>Why not real-time: this page can't contact outside websites, so it can't pull new filings by itself. It refreshes when its saved data is updated, by you pasting new trades, or by a scheduled update.</p>
+      <p>People you add are saved in your own browser only, so other visitors won't see them. To add someone for everyone, add them to the PEOPLE list in index.html. This is a tracker for public disclosures, not investment advice.</p>
+    </div>
+  </div>
+</div></footer>
+
+<script>
+{
+/* PEOPLE: everyone shown to all visitors. Copy the Pelosi block to add someone. */
+const BASE=[{id:"nancy-pelosi",name:"Nancy Pelosi",party:"Democrat",state:"California",chamber:"House",base:true,
+ url:"https://www.insiderfinance.io/congress-trades/politician/nancy-pelosi",
+ extra:[["Est. net worth","$618.4M"],["Total trades","217"],["Total volume","$273.9M"],["Trades, last 12 mo","23"]],
+ trades:[["2026-10-07","WBD","Warner Bros Discovery Inc","SELL",75e3,0],["2026-09-08","","REOF XXX, LLC","BUY",75e4,null],["2026-07-28","BE","Bloom Energy Corp","BUY",75e4,35.3],["2026-07-24","BE","Bloom Energy Corp","BUY",3e6,22.1],["2026-07-24","INTC","Intel Corp","BUY",75e4,-34.5],["2026-05-29","UBER","Uber Technologies Inc","BUY",75e4,-6.1],["2026-01-16","TEM","Tempus AI Inc","BUY",75e3,-10.2],["2026-01-16","AB","AllianceBernstein Holding LP","BUY",3e6,-21.6],["2026-01-16","GOOGL","Alphabet Inc","BUY",75e4,-11.6],["2026-01-16","AMZN","Amazon.com Inc","BUY",75e4,9.8],["2026-01-16","VST","Vistra Corp","BUY",175e3,-19.5],["2026-01-16","NVDA","NVIDIA Corporation","BUY",375e3,-18.5],["2025-12-30","GOOGL","Alphabet Inc","SELL",3e6,-7.1],["2025-12-30","PYPL","PayPal Holdings Inc","SELL",375e3,-0.2],["2025-12-30","GOOGL","Alphabet Inc","BUY",375e3,-7.1],["2025-12-30","AAPL","Apple Inc","SELL",175e5,28.5],["2025-12-30","NVDA","NVIDIA Corporation","BUY",175e3,-19.1],["2025-12-30","AMZN","Amazon.com Inc","BUY",175e3,12.9],["2025-12-30","DIS","The Walt Disney Co","SELL",3e6,14.4],["2025-12-30","AAPL","Apple Inc","BUY",375e3,28.5],["2025-12-24","AMZN","Amazon.com Inc","SELL",3e6,12.9],["2025-12-24","AAPL","Apple Inc","SELL",175e5,28.2],["2025-12-24","NVDA","NVIDIA Corporation","SELL",3e6,-19.6],["2025-10-22","AAPL","Apple Inc","SELL",175e3,35.8],["2025-06-20","AVGO","Broadcom Inc.","EXERCISE",3e6,36.1]]
+ .map(([d,t,c,y,a,r])=>({d,t,c,y,a,r}))}];
+
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const money=n=>n==null||isNaN(n)?"—":n>=1e6?"$"+(n/1e6).toFixed(n%1e6?1:0).replace(/\.0$/,"")+"M":n>=1e3?"$"+Math.round(n/1e3)+"K":"$"+Math.round(n);
+const pd=s=>{const [y,m,d]=String(s).split("-").map(Number);return new Date(y,(m||1)-1,d||1)};
+const fd=s=>{const t=pd(s);return isNaN(t)?esc(s):t.toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric"})};
+const slug=s=>String(s).toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,60)||"person";
+const normType=s=>{s=String(s||"").toUpperCase();return s.startsWith("P")||s.includes("BUY")?"BUY":s.startsWith("S")?"SELL":s.includes("EXER")?"EXERCISE":s||"OTHER"};
+const okUrl=u=>/^https:\/\//.test(u||"")?u:"";
+
+let people=[...BASE],saved={},cur=null,filt="all",q="",db=null,hl=-1;
+try{cur=localStorage.getItem("ctt-cur")}catch(e){}
+
+function merged(){
+  const m=new Map(BASE.map(p=>[p.id,p]));
+  for(const [id,p] of Object.entries(saved)){
+    const b=m.get(id);
+    if(b){const extra=(p.trades||[]).filter(t=>!b.trades.some(x=>x.d===t.d&&x.t===t.t&&x.y===t.y&&x.a===t.a));m.set(id,{...b,trades:[...b.trades,...extra],synced:p.synced});}
+    else m.set(id,{...p,id});
+  }
+  return [...m.values()].map(p=>({...p,trades:[...(p.trades||[])].sort((a,b)=>pd(b.d)-pd(a.d))}));
+}
+function person(){return people.find(p=>p.id===cur)||people[0]}
+
+function renderChips(){
+  $("chips").innerHTML=people.map(p=>`<button class="chip" data-id="${esc(p.id)}" aria-pressed="${p.id===person().id}">${esc(p.name)}<span class="p">${esc((p.party||"")[0]||"")}${p.state?"-"+esc(p.state):""}</span></button>`).join("")+`<button class="chip add" id="addBtn">+ Add person</button>`;
+}
+function renderHero(){
+  const p=person(),t=p.trades;
+  $("tag").textContent=[p.party,p.chamber,p.state].filter(Boolean).join(" · ");
+  $("name").textContent=p.name;
+  const l=t[0];
+  $("lastT").textContent=l?(l.t||l.c.split(" ")[0])+" "+l.y.toLowerCase():"No trades yet";
+  $("lastD").textContent=l?fd(l.d)+" · "+money(l.a)+(l.t?" · "+l.c:""):"Add trades to start tracking.";
+  const buys=t.filter(x=>x.y==="BUY"),sells=t.filter(x=>x.y==="SELL");
+  const st=p.extra&&p.extra.length?p.extra:[["Trades listed",String(t.length)],["Volume listed",money(t.reduce((s,x)=>s+(x.a||0),0))],["Buys",String(buys.length)],["Sells",String(sells.length)]];
+  $("stats").innerHTML=st.map(([k,v])=>`<div><b>${esc(v)}</b><span>${esc(k)}</span></div>`).join("");
+  $("chartT").textContent=t.length?`Trade timeline, ${pd(t[t.length-1].d).getFullYear()}–${pd(t[0].d).getFullYear()}`:"Trade timeline";
+}
+function rowsFor(){
+  const p=person();
+  return p.trades.map((x,i)=>({...x,i})).filter(x=>(filt==="all"||x.y===filt)&&(!q||(x.t+" "+x.c).toLowerCase().includes(q)));
+}
+function renderTable(){
+  const r=rowsFor();
+  $("rows").innerHTML=r.length?r.map(x=>{
+    const cls=x.y==="BUY"?"":x.y==="SELL"?"sell":"other";
+    const ret=x.r==null||x.r===""?"—":(x.r>0?"+":x.r<0?"−":"")+Math.abs(x.r).toFixed(1)+"%";
+    return `<tr data-i="${x.i}" class="${x.i===hl?"hl":""}"><td class="d">${fd(x.d)}</td><td><div class="tk">${esc(x.t||"Private")}</div><div class="co">${esc(x.c)}</div></td><td><span class="pill ${cls}">${esc(x.y)}</span></td><td class="r">${money(x.a)}</td><td class="r ${x.r>0?"pos":x.r<0?"neg":""}">${ret}</td></tr>`}).join("")
+    :`<tr><td colspan="5"><div class="empty">${person().trades.length?"No trades match this filter.":"No trades yet — use + Add person to paste some."}</div></td></tr>`;
+  $("count").textContent=`Showing ${r.length} of ${person().trades.length} trades`+(person().synced?` · updated ${fd(person().synced)}`:"");
+}
+function renderHolds(){
+  const p=person(),m={};
+  for(const x of p.trades){const k=x.t||x.c;m[k]=m[k]||{n:0,v:0};m[k].n++;m[k].v+=x.a||0}
+  const top=Object.entries(m).sort((a,b)=>b[1].v-a[1].v).slice(0,6),mx=top[0]?.[1].v||1;
+  $("holds").innerHTML=top.length?top.map(([k,o])=>`<div class="hrow"><b>${esc(k)}</b><div class="tr"><i style="width:${Math.max(3,o.v/mx*100)}%"></i></div><span>${money(o.v)} · ${o.n}</span></div>`).join(""):`<p class="small">Nothing yet.</p>`;
+  const u=okUrl(p.url);
+  $("srcs").innerHTML=u?`Source: <a href="${esc(u)}" style="color:inherit">${esc(new URL(u).hostname.replace(/^www\./,""))}</a>`:"";
+  $("del").hidden=!!p.base||!saved[p.id];
+}
+const s=$("svg"),tip=$("tip");
+const sm=p=>{if(!p.length)return"";let d=`M${p[0][0].toFixed(1)},${p[0][1].toFixed(1)}`;for(let i=1;i<p.length-1;i++){const mx=(p[i][0]+p[i+1][0])/2,my=(p[i][1]+p[i+1][1])/2;d+=` Q${p[i][0].toFixed(1)},${p[i][1].toFixed(1)} ${mx.toFixed(1)},${my.toFixed(1)}`}if(p.length>1){const l=p[p.length-1];d+=` L${l[0].toFixed(1)},${l[1].toFixed(1)}`}return d};
+function draw(){
+  const W=s.clientWidth,H=s.clientHeight,t=person().trades;
+  if(!W||!H)return;
+  if(!t.length){s.innerHTML=`<text x="${W/2}" y="${H/2}" text-anchor="middle" fill="currentColor" opacity=".5" font-size="14">No trades to plot yet</text>`;return}
+  let lv=0;
+  const st=t.map((z,i)=>({z,i})).reverse().map(k=>{const sz=Math.log10(Math.max(k.z.a||1e3,1e3)/1e3)+.6,dir=k.z.y==="SELL"?-1:1,op=lv;lv+=dir*sz;return {...k,op,cl:lv}});
+  const vs=st.flatMap(k=>[k.op,k.cl]);let lo=Math.min(...vs),hi=Math.max(...vs);const pp=(hi-lo)*.16||1;lo-=pp;hi+=pp;
+  const T=16,B=H-30,L=8,R=W-8,n=st.length,step=(R-L)/n;
+  const X=j=>L+step*(j+.5),Y=v=>T+(B-T)*(hi-v)/(hi-lo),bw=Math.max(3,Math.min(18,step*.62));
+  let o=`<defs><filter id="gl" x="-5%" y="-30%" width="110%" height="160%"><feGaussianBlur stdDeviation="2.4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>`;
+  for(let g=0;g<=5;g++){const gy=T+(B-T)*g/5;o+=`<line x1="0" x2="${W}" y1="${gy}" y2="${gy}" stroke="#18212a"/>`}
+  let py=null;st.forEach((k,j)=>{const yr=pd(k.z.d).getFullYear();if(yr!==py){py=yr;const gx=L+step*j;o+=`<line x1="${gx}" x2="${gx}" y1="${T-8}" y2="${B}" stroke="#223040"/><text x="${gx+5}" y="${H-10}" font-size="12" fill="currentColor" opacity=".65">${yr}</text>`}});
+  const ma=w=>st.map((k,j)=>{const a=st.slice(Math.max(0,j-w+1),j+1);return [X(j),Y(a.reduce((q,b)=>q+b.cl,0)/a.length)]});
+  [[12,"#7b6cff",2.6],[6,"#5ad1f5",2],[3,"#e8f06e",1.6]].forEach(([w,c,sw])=>{o+=`<path d="${sm(ma(w))}" fill="none" stroke="${c}" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round" filter="url(#gl)" opacity=".92"/>`});
+  const lab=[];
+  st.forEach((k,j)=>{
+    const cx=X(j),top=Y(Math.max(k.op,k.cl)),bot=Y(Math.min(k.op,k.cl)),wk=(bot-top)*.18+4,on=k.i===hl,sell=k.z.y==="SELL",col=sell?"var(--dn)":"var(--up)";
+    o+=`<line x1="${cx}" x2="${cx}" y1="${top-wk}" y2="${bot+wk}" stroke="${col}" stroke-width="1.4"/>`;
+    o+=sell?`<rect x="${cx-bw/2}" y="${top}" width="${bw}" height="${Math.max(2,bot-top)}" fill="${col}"${on?' stroke="#fff" stroke-width="2"':""}/>`
+           :`<rect x="${cx-bw/2+.8}" y="${top+.8}" width="${Math.max(1,bw-1.6)}" height="${Math.max(2,bot-top-1.6)}" fill="#06080a" stroke="${on?"#fff":col}" stroke-width="1.6"/>`;
+    if(W>420&&k.z.a>=3e6&&k.z.t)lab.push({cx,y:sell?bot+wk+14:top-wk-6,t:k.z.t});
+  });
+  const pl=[];for(const a of lab){if(pl.some(p=>Math.abs(p.cx-a.cx)<40&&Math.abs(p.y-a.y)<16))continue;pl.push(a);o+=`<text x="${Math.min(W-24,Math.max(24,a.cx))}" y="${Math.min(B-2,Math.max(T+10,a.y))}" text-anchor="middle" font-size="11" font-weight="700" fill="currentColor">${esc(a.t)}</text>`}
+  st.forEach((k,j)=>{o+=`<rect data-i="${k.i}" x="${L+step*j}" y="0" width="${step}" height="${H}" fill="transparent" style="cursor:pointer"/>`});
+  o+=`<g id="xh" pointer-events="none"></g>`;
+  s.innerHTML=o;
+}
+new ResizeObserver(draw).observe(s);
+s.addEventListener("pointermove",e=>{
+  const r=$("fig").getBoundingClientRect(),mx=e.clientX-r.left,my=e.clientY-r.top,xh=s.querySelector("#xh");
+  if(xh)xh.innerHTML=`<line x1="${mx}" x2="${mx}" y1="0" y2="${r.height}" stroke="#9fb3c8" stroke-dasharray="3 4" opacity=".5"/><line x1="0" x2="${r.width}" y1="${my}" y2="${my}" stroke="#9fb3c8" stroke-dasharray="3 4" opacity=".5"/>`;
+  const g=e.target.closest("[data-i]");if(!g){tip.style.opacity=0;return}
+  const z=person().trades[+g.dataset.i];
+  tip.innerHTML=`<b>${esc(z.t||"Private")} · ${esc(z.y)}</b><br>${esc(z.c)}<br>${fd(z.d)} · ${money(z.a)}`;
+  tip.style.left=Math.min(r.width-230,Math.max(0,mx+14))+"px";tip.style.top=Math.max(0,my-80)+"px";tip.style.opacity=1;
+});
+s.addEventListener("pointerleave",()=>{tip.style.opacity=0;const xh=s.querySelector("#xh");if(xh)xh.innerHTML=""});
+s.addEventListener("click",e=>{const g=e.target.closest("[data-i]");if(!g)return;hl=+g.dataset.i;filt="all";q="";$("q").value="";syncSeg();renderTable();draw();document.querySelector(`tr[data-i="${hl}"]`)?.scrollIntoView({behavior:"smooth",block:"center"})});
+
+const mt=$("modeT");
+function setMode(m){document.documentElement.dataset.mode=m;mt.textContent=m==="light"?"Dark theme":"Light theme";try{localStorage.setItem("ctt-mode",m)}catch(e){}}
+setMode(document.documentElement.dataset.mode==="light"?"light":"dark");
+mt.onclick=()=>setMode(document.documentElement.dataset.mode==="light"?"dark":"light");
+function render(){people=merged();if(!people.some(p=>p.id===cur))cur=people[0].id;renderChips();renderHero();renderTable();renderHolds();draw()}
+function syncSeg(){for(const b of $("seg").children)b.setAttribute("aria-pressed",b.dataset.f===filt)}
+
+$("chips").addEventListener("click",e=>{
+  if(e.target.closest("#addBtn")){openDlg();return}
+  const b=e.target.closest("[data-id]");if(!b)return;cur=b.dataset.id;hl=-1;try{localStorage.setItem("ctt-cur",cur)}catch(_){}render();
+});
+$("seg").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;filt=b.dataset.f;syncSeg();renderTable()});
+$("q").addEventListener("input",e=>{q=e.target.value.trim().toLowerCase();renderTable()});
+$("rows").addEventListener("click",e=>{const tr=e.target.closest("tr[data-i]");if(!tr)return;hl=+tr.dataset.i===hl?-1:+tr.dataset.i;renderTable();draw()});
+
+const dlg=$("dlg"),msg=$("msg");
+function openDlg(){msg.textContent="";dlg.showModal()}
+$("xBtn").onclick=()=>dlg.close();
+$("mode").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;for(const c of $("mode").children)c.setAttribute("aria-pressed",c===b);$("mAi").hidden=b.dataset.m!=="ai";$("mMan").hidden=b.dataset.m!=="man";msg.textContent=""});
+
+function cleanTrade(z){
+  const a=typeof z.amount==="number"?z.amount:parseFloat(String(z.amount??z.a??"").replace(/[^0-9.]/g,""))*(/m/i.test(String(z.amount??""))?1e6:/k/i.test(String(z.amount??""))?1e3:1);
+  const d=String(z.date??z.d??"").slice(0,10);
+  const r=z.return_pct??z.r;
+  return {d,t:String(z.ticker??z.t??"").toUpperCase().slice(0,8),c:String(z.company??z.c??"").slice(0,80),y:normType(z.type??z.y),a:isNaN(a)?null:a,r:r==null||r===""||isNaN(+r)?null:+r};
+}
+async function savePerson(p,incoming){
+  const id=slug(p.name),prev=saved[id]||people.find(x=>x.id===id&&!x.base)||{};
+  const base=BASE.find(b=>b.id===id);
+  const old=(prev.trades||[]);
+  const all=[...old];
+  for(const t of incoming){if(/^\d{4}-\d{2}-\d{2}$/.test(t.d)&&!all.some(x=>x.d===t.d&&x.t===t.t&&x.y===t.y&&x.a===t.a)&&!(base&&base.trades.some(x=>x.d===t.d&&x.t===t.t&&x.y===t.y)))all.push(t)}
+  const doc={name:base?base.name:String(p.name).slice(0,80),party:p.party||prev.party||"",state:p.state||prev.state||"",chamber:p.chamber||prev.chamber||"",url:okUrl(p.url)||prev.url||"",trades:all,synced:new Date().toLocaleDateString("en-CA")};
+  saved[id]=doc;cur=id;hl=-1;render();
+  try{localStorage.setItem("ctt-people",JSON.stringify(saved))}catch(e){msg.textContent="Added, but your browser blocked saving: it will last only this visit.";return false}
+  return all.length-old.length;
+}
+
+$("mMan").addEventListener("submit",async e=>{
+  e.preventDefault();
+  const name=$("fName").value.trim();if(!name){msg.textContent="Add a name first.";return}
+  const tr=$("fTr").value.split("\n").map(l=>l.split(",").map(s=>s.trim())).filter(c=>c.length>=4).map(([date,ticker,company,type,amount])=>cleanTrade({date,ticker,company,type,amount}));
+  const n=await savePerson({name,party:$("fParty").value,state:$("fState").value.trim(),chamber:$("fCh").value,url:$("fUrl").value.trim()},tr);
+  if(n!==false){msg.textContent=`Added ${name} with ${n} trade${n===1?"":"s"}.`;e.target.reset();setTimeout(()=>dlg.close(),900)}
+});
+
+let sample=null;
+$("aiGo").onclick=async()=>{
+  const txt=$("aiTxt").value.trim();if(txt.length<20){msg.textContent="Paste the copied trade table first.";return}
+  if(!sample){msg.textContent="AI reading isn't available in this view — use Enter by hand instead.";return}
+  const btn=$("aiGo");btn.disabled=true;msg.textContent="Reading trades…";
+  try{
+    const out=await sample.json(`You extract U.S. congressional stock-trade disclosures from text copied off a tracking website. Return ONLY JSON of this shape:
+{"name":"Full name","party":"Democrat|Republican|Independent|","state":"full state name or empty","chamber":"House|Senate|","trades":[{"date":"YYYY-MM-DD (transaction/traded date)","ticker":"symbol or empty","company":"company name","type":"BUY|SELL|EXERCISE|EXCHANGE","amount":number in dollars (if a range like $1,001-$15,000, use the midpoint),"return_pct":number or null}]}
+Include every trade row present; do not invent any. Text:
+"""${txt.slice(0,30000)}"""`,{modelTier:"default"});
+    const tr=(out?.trades||[]).map(cleanTrade);
+    if(!out?.name){msg.textContent="Couldn't find a politician's name in that text. Try copying more of the page.";return}
+    const n=await savePerson({...out,url:$("aiUrl").value.trim()},tr);
+    if(n!==false){msg.textContent=`${out.name}: ${n} new trade${n===1?"":"s"} added.`;$("aiTxt").value="";}
+  }catch(e){msg.textContent=e?.code==="rate_limited"?"Too many requests — wait a minute and try again.":e?.code==="not_granted"?"AI access wasn't allowed — use Enter by hand instead.":"The AI couldn't read that. Try again or enter trades by hand."}
+  finally{btn.disabled=false}
+};
+
+$("del").onclick=async()=>{
+  const p=person();if(!saved[p.id]||p.base)return;
+  if($("del").dataset.c!=="1"){$("del").dataset.c="1";$("del").textContent="Tap again to remove "+p.name;return}
+  $("del").dataset.c="";$("del").textContent="Remove this person";
+  delete saved[p.id];cur=BASE[0].id;render();
+  try{localStorage.setItem("ctt-people",JSON.stringify(saved))}catch(e){}
+};
+
+try{const v=JSON.parse(localStorage.getItem("ctt-people")||"{}");for(const [k,p] of Object.entries(v))if(p&&p.name)saved[k]={...p,trades:(p.trades||[]).map(cleanTrade)}}catch(e){}
+render();
+}
+</script>
+</body>
+</html>
