@@ -1,4 +1,4 @@
-# Congress Trade Tracker
+# Politician Trade Tracker
 
 A dark, terminal-style tracker for stock trades disclosed by members of Congress. It starts with Nancy Pelosi's recent disclosures and lets you add more people.
 
