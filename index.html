@@ -12,7 +12,7 @@
    PICTURE: trade timeline — buys rise above the line, sells drop below, length = size.
    COLOUR and TYPE: dark terminal by default (light optional), green up / red down, mint field; Space Grotesk 700 + Inter.
    LAYOUT: mint field with the person and key numbers, white half with the timeline; ledger below. */
-:root{color-scheme:dark;--bg:light-dark(#fff,#050607);--ink:light-dark(#0b0b0b,#e8ecef);--mute:light-dark(#5d5d5d,#8b949e);--line:light-dark(#e4e4e4,#1c2228);--mint:#b8f5d0;--field:light-dark(#b8f5d0,#0b1511);--fink:light-dark(#0b0b0b,#b8f5d0);--card:light-dark(#f6f6f6,#0d1014);--up:light-dark(#0f9d4f,#22e07a);--dn:light-dark(#e0283a,#ff3b4e)}
+:root{color-scheme:dark;--bg:light-dark(#fff,#050607);--ink:light-dark(#0b0b0b,#e8ecef);--mute:light-dark(#5d5d5d,#8b949e);--line:light-dark(#e4e4e4,#1c2228);--mint:#b8f5d0;--field:light-dark(#b8f5d0,#0b1511);--fink:light-dark(#0b0b0b,#b8f5d0);--card:light-dark(#f6f6f6,#0d1014);--up:light-dark(#0f9a83,#26c6a8);--dn:light-dark(#d93d52,#ef5466)}
 :root[data-mode=light]{color-scheme:light}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
@@ -84,8 +84,8 @@ body{transition:background-color .35s,color .35s}
 .legend span{display:inline-flex;align-items:center;gap:6px}
 .legend i{display:inline-block;width:10px;height:14px;border-radius:2px}
 .legend i.u{border:2px solid var(--up)}.legend i.d{background:var(--dn)}.legend i.l{width:18px;height:3px;box-shadow:0 0 6px currentColor}
-.term{background:#06080a;color:#c9d1d9;border:1px solid #1a2026;border-radius:14px;padding:8px;box-shadow:inset 0 0 80px rgba(0,0,0,.7)}
-.term .fig{min-height:380px}
+.term{background:radial-gradient(130% 90% at 25% 0%,#1f3039,#0c151a 70%);color:#c9d6df;border:1px solid #22313a;border-radius:14px;padding:8px 0 8px 8px;box-shadow:inset 0 0 90px rgba(0,0,0,.55);overflow:hidden}
+.term .fig{min-height:460px}
 #tip{position:absolute;pointer-events:none;background:#e8ecef;color:#050607;padding:8px 10px;border-radius:8px;font-size:13px;line-height:1.35;opacity:0;transition:opacity .12s;max-width:220px;z-index:2}
 @media(max-width:860px){.hero{grid-template-columns:minmax(0,1fr)}}
 </style>
@@ -97,9 +97,9 @@ body{transition:background-color .35s,color .35s}
   </div>
   <div class="chartside">
     <h2 id="chartT">Price change since trade</h2>
-    <div class="legend"><span><i class="d" style="background:var(--up)"></i>Price up since trade</span><span><i class="d"></i>Price down</span><span style="color:#e8f06e"><i class="l" style="background:#e8f06e"></i><b style="color:var(--mute);font-weight:400">3-trade avg</b></span><span style="color:#5ad1f5"><i class="l" style="background:#5ad1f5"></i><b style="color:var(--mute);font-weight:400">6-trade avg</b></span><span style="color:#7b6cff"><i class="l" style="background:#7b6cff"></i><b style="color:var(--mute);font-weight:400">12-trade avg</b></span></div>
+    <div class="legend"><span><i class="d" style="background:var(--up)"></i>Higher than last trade</span><span><i class="d"></i>Lower</span><span style="color:#a6d98a"><i class="l" style="background:#a6d98a"></i><b style="color:var(--mute);font-weight:400">3-trade avg</b></span><span style="color:#ef6f93"><i class="l" style="background:#ef6f93"></i><b style="color:var(--mute);font-weight:400">6-trade avg</b></span><span style="color:#3d9be9"><i class="l" style="background:#3d9be9"></i><b style="color:var(--mute);font-weight:400">12-trade avg</b></span></div>
     <div class="term"><div class="fig" id="fig"><svg id="svg" role="img" aria-label="Price change since each trade"></svg><div id="tip"></div></div></div>
-    <div class="small">Each bar is one trade, oldest to newest, showing how much that stock's price has moved since the trade. The lines average the last 3, 6 and 12 trades. Bars marked with a white tip go past the edge of the chart; hover for the full number. Snapshot synced Dec 3, 2026.</div>
+    <div class="small">Each candle is one trade, oldest to newest. It ends at that stock's price change since the trade (scale on the right) and starts where the previous trade ended, so it's green when this trade did better than the one before. Tags on the right show the latest values. The bars underneath are trade sizes: green for buys, red for sales. A white tip means the number runs past the chart; hover for it. Snapshot synced Dec 3, 2026.</div>
   </div>
 </section>
 
@@ -249,7 +249,7 @@ function merged(){
     if(b){const extra=(p.trades||[]).filter(t=>!b.trades.some(x=>x.d===t.d&&x.t===t.t&&x.y===t.y&&x.a===t.a));m.set(id,{...b,trades:[...b.trades,...extra],synced:p.synced});}
     else m.set(id,{...p,id});
   }
-  return [...m.values()].map(p=>({...p,trades:[...(p.trades||[])].sort((a,b)=>pd(b.d)-pd(a.d))}));
+  return [...m.values()].map(p=>({...p,trades:[...(p.trades||[])].sort((a,b)=>pd(b.d)-pd(a.d)||String(b.t).localeCompare(String(a.t)))}));
 }
 function person(){return people.find(p=>p.id===cur)||people[0]}
 
@@ -307,26 +307,35 @@ function draw(){
   const abs=pts.map(k=>Math.abs(k.z.r)).sort((a,b)=>a-b);
   const cap=Math.max(10,(abs[Math.floor((abs.length-1)*.95)]||abs[abs.length-1])*1.15);
   let hiV=Math.min(cap,Math.max(5,...pts.map(k=>k.z.r))),loV=Math.max(-cap,Math.min(-5,...pts.map(k=>k.z.r)));
-  const pp=(hiV-loV)*.08;hiV+=pp;loV-=pp;
-  const T=26,B=H-30,L=W>420?46:42,R=W-8,n=pts.length,step=(R-L)/n;
-  const X=j=>L+step*(j+.5),Y=v=>T+(B-T)*(hiV-v)/(hiV-loV),bw=Math.max(2,Math.min(18,step*.62)),z0=Y(0);
+  const pp=(hiV-loV)*.1;hiV+=pp;loV-=pp;
+  const RW=W>420?62:50,L=8,R=W-RW,T=18,B=Math.round(H*.64),VT=Math.round(H*.72),VB=H-26,n=pts.length,step=(R-L)/n;
+  const X=j=>L+step*(j+.5),Y=v=>T+(B-T)*(hiV-v)/(hiV-loV),bw=Math.max(2,Math.min(16,step*.6)),cl=v=>Math.max(loV,Math.min(hiV,v));
+  const fmt=v=>(v>0?"+":v<0?"−":"")+Math.abs(v).toFixed(Math.abs(v)<10?1:0)+"%";
   const raw=(hiV-loV)/5,mag=10**Math.floor(Math.log10(raw)),tk=[1,2,2.5,5,10].map(m=>m*mag).find(m=>m>=raw);
-  let o=`<defs><filter id="gl" x="-5%" y="-30%" width="110%" height="160%"><feGaussianBlur stdDeviation="2.4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>`;
-  for(let v=Math.ceil(loV/tk)*tk;v<=hiV;v+=tk){if(Math.abs(v)<1e-9)continue;const gy=Y(v);o+=`<line x1="${L}" x2="${W}" y1="${gy}" y2="${gy}" stroke="#18212a"/><text x="${L-6}" y="${gy+4}" text-anchor="end" font-size="${W>420?11:10}" fill="currentColor" opacity=".55">${v>0?"+":"−"}${Math.abs(+v.toFixed(1))}%</text>`}
-  let py=null,lx=-99;pts.forEach((k,j)=>{const yr=pd(k.z.d).getFullYear();if(yr!==py){py=yr;const gx=L+step*j;o+=`<line x1="${gx}" x2="${gx}" y1="${T}" y2="${B}" stroke="#223040"/>`;if(gx-lx>38){lx=gx;o+=`<text x="${gx+5}" y="${H-10}" font-size="12" fill="currentColor" opacity=".65">${W>420?yr:"’"+String(yr).slice(2)}</text>`}}});
-  o+=`<line x1="${L}" x2="${W}" y1="${z0}" y2="${z0}" stroke="#9fb3c8" stroke-width="1.2" stroke-dasharray="4 4" opacity=".7"/><text x="${L-6}" y="${z0+4}" text-anchor="end" font-size="11" font-weight="700" fill="currentColor">0%</text>`;
-  const cl=v=>Math.max(loV,Math.min(hiV,v));
-  const ma=w=>pts.map((k,j)=>{const a=pts.slice(Math.max(0,j-w+1),j+1);return [X(j),Y(cl(a.reduce((q,b)=>q+b.z.r,0)/a.length))]});
+  let o=`<defs><filter id="gl" x="-5%" y="-30%" width="110%" height="160%"><feGaussianBlur stdDeviation="2.6" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>`;
+  for(let v=Math.ceil(loV/tk)*tk;v<=hiV;v+=tk){const gy=Y(v);o+=`<line x1="0" x2="${R}" y1="${gy}" y2="${gy}" stroke="#233540" stroke-width="${Math.abs(v)<1e-9?0:1}"/><text x="${R+8}" y="${gy+4}" font-size="${W>420?11:10}" fill="currentColor" opacity=".6">${Math.abs(v)<1e-9?"0%":fmt(+v.toFixed(2))}</text>`}
+  o+=`<line x1="0" x2="${R}" y1="${Y(0)}" y2="${Y(0)}" stroke="#c9d6df" stroke-dasharray="2 4" opacity=".55"/>`;
+  for(let k=1;k<=4;k++){const gy=VT+(VB-VT)*k/4;o+=`<line x1="0" x2="${R}" y1="${gy}" y2="${gy}" stroke="#1c2a33"/>`}
+  o+=`<line x1="${R}" x2="${R}" y1="0" y2="${H}" stroke="#233540"/><text x="${L+2}" y="${VT-6}" font-size="11" fill="currentColor" opacity=".55">Trade size</text>`;
+  let py=null,lx=-99;pts.forEach((k,j)=>{const yr=pd(k.z.d).getFullYear();if(yr!==py){py=yr;const gx=L+step*j;o+=`<line x1="${gx}" x2="${gx}" y1="0" y2="${VB}" stroke="#233540"/>`;if(gx-lx>38){lx=gx;o+=`<text x="${gx+5}" y="${H-9}" font-size="12" fill="currentColor" opacity=".65">${W>420?yr:"’"+String(yr).slice(2)}</text>`}}});
+  const lv=a=>Math.log10(Math.max(a||1e3,1e3)),vmax=Math.max(3.5,...pts.map(k=>lv(k.z.a)));
+  pts.forEach((k,j)=>{const cx=X(j),vh=4+(VB-VT-4)*(lv(k.z.a)-3)/(vmax-3),c=k.z.y==="BUY"?"var(--up)":k.z.y==="SELL"?"var(--dn)":"#6b7785";
+    o+=`<g class="cd" style="transform-origin:center bottom;animation-delay:${Math.round(j*Math.min(40,900/n))}ms"><rect x="${cx-bw/2}" y="${VB-vh}" width="${bw}" height="${vh}" fill="${c}" opacity="${k.i===hl?1:.8}"/></g>`});
   pts.forEach((k,j)=>{
-    const v=k.z.r,up=v>=0,cx=X(j),yv=Y(cl(v)),top=Math.min(z0,yv),hgt=Math.max(1.5,Math.abs(yv-z0)),on=k.i===hl,col=up?"var(--up)":"var(--dn)",cut=v>hiV||v<loV;
-    o+=`<g class="cd" style="transform-origin:center ${up?"bottom":"top"};animation-delay:${Math.round(j*Math.min(40,900/n))}ms"><rect x="${cx-bw/2}" y="${top}" width="${bw}" height="${hgt}" rx="${bw>6?1.5:0}" fill="${col}" opacity="${on?1:.9}"${on?' stroke="#fff" stroke-width="2"':""}/>`;
-    if(cut)o+=`<path d="M${cx-bw/2-1},${up?yv+6:yv-6} L${cx},${up?yv-2:yv+2} L${cx+bw/2+1},${up?yv+6:yv-6}Z" fill="#fff" opacity=".85"/>`;
+    const op=cl(j?pts[j-1].z.r:0),cv=cl(k.z.r),up=cv>=op,cx=X(j),top=Y(Math.max(op,cv)),bot=Y(Math.min(op,cv)),hh=Math.max(2,bot-top),wk=hh*.18+3,on=k.i===hl,col=up?"var(--up)":"var(--dn)",cut=k.z.r>hiV||k.z.r<loV;
+    o+=`<g class="cd" style="animation-delay:${Math.round(j*Math.min(40,900/n))}ms"><line x1="${cx}" x2="${cx}" y1="${top-wk}" y2="${bot+wk}" stroke="${col}" stroke-width="1.3"/><rect x="${cx-bw/2}" y="${top}" width="${bw}" height="${hh}" fill="${col}"${on?' stroke="#fff" stroke-width="2"':""}/>`;
+    if(cut){const yv=Y(cv),u=k.z.r>0;o+=`<path d="M${cx-bw/2-1},${u?yv+6:yv-6} L${cx},${u?yv-2:yv+2} L${cx+bw/2+1},${u?yv+6:yv-6}Z" fill="#fff" opacity=".85"/>`}
     o+=`</g>`;
   });
-  [[12,"#7b6cff",2.6],[6,"#5ad1f5",2],[3,"#e8f06e",1.6]].forEach(([w,c,sw])=>{o+=`<path class="ma" pathLength="1" d="${sm(ma(w))}" fill="none" stroke="${c}" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round" filter="url(#gl)" opacity=".9"/>`});
+  const ma=w=>pts.map((k,j)=>{const a=pts.slice(Math.max(0,j-w+1),j+1);return [X(j),Y(cl(a.reduce((q,b)=>q+b.z.r,0)/a.length))]});
+  const tags=[];
+  [[12,"#3d9be9",2.6],[6,"#ef6f93",2.1],[3,"#a6d98a",1.7]].forEach(([w,c,sw])=>{const m=ma(w);o+=`<path class="ma" pathLength="1" d="${sm(m)}" fill="none" stroke="${c}" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round" filter="url(#gl)" opacity=".95"/>`;const lp=m[m.length-1];tags.push({y:lp[1],c,v:hiV-(lp[1]-T)/(B-T)*(hiV-loV)})});
+  const last=pts[pts.length-1].z.r;tags.push({y:Y(cl(last)),c:last>=(pts.length>1?pts[pts.length-2].z.r:0)?"var(--up)":"var(--dn)",v:last});
+  tags.sort((a,b)=>a.y-b.y);for(let i=1;i<tags.length;i++)if(tags[i].y-tags[i-1].y<19)tags[i].y=tags[i-1].y+19;
+  for(const g of tags){const y=Math.min(B+20,Math.max(10,g.y));o+=`<rect x="${R+3}" y="${y-9}" width="${RW-6}" height="18" rx="4" fill="${g.c}"/><text x="${R+RW/2}" y="${y+4}" text-anchor="middle" font-size="${W>420?11:10}" font-weight="700" fill="#06110f">${fmt(g.v)}</text>`}
   if(W>420){const srt=[...pts.keys()].sort((a,b)=>pts[b].z.r-pts[a].z.r),pick=[...srt.slice(0,3),...srt.slice(-3)].filter((j,ix,arr)=>arr.indexOf(j)===ix&&pts[j].z.t),pl=[];
-    for(const j of pick){const v=pts[j].z.r,up=v>=0,cx=X(j),y=up?Y(cl(v))-8:Y(cl(v))+16;if(pl.some(p=>Math.abs(p.cx-cx)<42&&Math.abs(p.y-y)<16))continue;pl.push({cx,y});
-      o+=`<text class="lb" x="${Math.min(W-24,Math.max(L+20,cx))}" y="${Math.min(B-2,Math.max(13,y))}" text-anchor="middle" font-size="11" font-weight="700" fill="currentColor">${esc(pts[j].z.t)}</text>`}}
+    for(const j of pick){const v=pts[j].z.r,u=v>=0,cx=X(j),y=u?Math.min(Y(cl(v)),Y(cl(j?pts[j-1].z.r:0)))-12:Math.max(Y(cl(v)),Y(cl(j?pts[j-1].z.r:0)))+20;if(pl.some(q=>Math.abs(q.cx-cx)<42&&Math.abs(q.y-y)<16))continue;pl.push({cx,y});
+      o+=`<text class="lb" x="${Math.min(R-20,Math.max(L+20,cx))}" y="${Math.min(B+14,Math.max(13,y))}" text-anchor="middle" font-size="11" font-weight="700" fill="currentColor">${esc(pts[j].z.t)}</text>`}}
   pts.forEach((k,j)=>{o+=`<rect data-i="${k.i}" x="${L+step*j}" y="0" width="${step}" height="${H}" fill="transparent" style="cursor:pointer"/>`});
   o+=`<g id="xh" pointer-events="none"></g>`;
   s.innerHTML=o;
